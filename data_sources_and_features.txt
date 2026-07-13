@@ -1,166 +1,49 @@
-PROJECT: Process_Decisions_Optimization
+PROJECT: 05_Decision_Tree_SUP
 TITLE: Data Sources & Feature Engineering
 
 --------------------------------------------------
 OVERVIEW:
-This dataset integrates process parameters, supplier conditions, operational readiness, and human factors from an industrial manufacturing environment.
-
-The objective is to classify scrap risk levels and provide clear decision rules to improve process stability and quality outcomes.
+This dataset contains 2,317 stamping press production records from a manufacturing environment spanning two production shifts and four machine lines. The ML task is multiclass classification to predict scrap risk level (Low / Medium / High) before a press run starts. Class distribution: Low 19.9%, Medium 50.4%, High 29.7%. Source: simulated operational data reflecting real stamping process factor interactions.
 
 --------------------------------------------------
-DATA SOURCES AND VARIABLE ORIGIN:
+REAL-WORLD DATA SOURCES:
 
-1. PROCESS PARAMETERS (PRODUCTION SYSTEM)
-Variables:
-- press_speed_spm
-- ambient_temp_c
-
-Taken from:
-Machine control systems and environmental monitoring sensors.
-
-Reason:
-Process speed and ambient temperature directly affect process stability and material behavior, influencing scrap generation.
-
---------------------------------------------------
-2. RAW MATERIAL QUALITY (SUPPLIER / INCOMING INSPECTION)
-Variables:
-- raw_material_hardness_hrb
-- critical_supplier_lot
-
-Taken from:
-Incoming material inspection records and supplier traceability systems.
-
-Reason:
-Material hardness and supplier lot variability can significantly impact process performance and defect formation.
+Feature                   | Source System              | Instrument
+--------------------------|----------------------------|--------------------------
+press_speed_spm           | Machine Control System     | PLC set-point register — strokes per minute
+raw_material_hardness_hrb | Incoming Material Inspection / LIMS | Rockwell hardness tester — HRB scale
+operator_experience_yrs   | Operator Assignment / HR Records | HR system — years in current operator role
+ambient_temp_c            | Environmental Monitoring   | Shop floor temperature sensor at run start
+critical_supplier_lot     | Supplier Traceability System | ERP / incoming inspection lot flag
+shift                     | Production Scheduling System | MES / time-clock — Day / Night / Early_Morning
+recent_model_change       | Engineering Change Records | ECO log — flag for model change in last 48 hours
+setup_checklist_complete  | Pre-Production Checklist / Setup Records | Digital checklist system — completion flag
+scrap_risk                | Quality Classification System / History | Quality records — Low / Medium / High risk label
 
 --------------------------------------------------
-3. HUMAN FACTOR (OPERATIONS)
-Variables:
-- operator_experience_yrs
+VARIABLE DESCRIPTIONS:
 
-Taken from:
-Operator assignment and experience records.
-
-Reason:
-Operator experience influences setup accuracy, adjustments, and response to process deviations.
-
---------------------------------------------------
-4. OPERATIONAL CONDITIONS
-Variables:
-- shift
-- recent_model_change
-
-Taken from:
-Production scheduling systems and engineering change records.
-
-Reason:
-Shift conditions (Day/Night) and recent product changes introduce variability and instability in the process.
+press_speed_spm           - Press strokes per minute; higher speeds can increase instability and defect probability. Gini importance 17.3%.
+raw_material_hardness_hrb - Material hardness (HRB); affects formability and scrap generation.
+operator_experience_yrs   - Years of operator experience; experience compensates for difficult conditions. Gini importance 23.2%.
+ambient_temp_c            - Ambient temperature at run start (°C); affects material and machine behavior. Zero Gini importance in this tree configuration.
+critical_supplier_lot     - Binary flag: critical supplier lots have 53.5% High Risk vs 19.4% for standard lots. Gini importance 19.2%.
+shift                     - Categorical: Night 37.6% High Risk vs 22.9% Day. Zero Gini importance in this tree configuration.
+recent_model_change       - Binary flag: recent model changes in last 48 hours increase process instability. Gini importance 16.6%.
+setup_checklist_complete  - Binary flag: incomplete checklists produce 42.2% High Risk vs 16.8% when complete. Gini importance 23.7% — highest single lever.
+scrap_risk                - Multiclass target: Low / Medium / High scrap risk for the production run.
 
 --------------------------------------------------
-5. PROCESS CONTROL / READINESS
-Variables:
-- setup_checklist_complete
+FEATURE ENGINEERING:
 
-Taken from:
-Pre-production checklist and setup validation records.
-
-Reason:
-Incomplete setups are a major source of defects and process inconsistency.
+OneHotEncoder applied to shift (three levels: Day / Night / Early_Morning). No scaling needed — Decision Trees use threshold splits, not distances. Hyperparameters: max_depth=5, min_samples_leaf=50 (deliberately constrained — each leaf represents at least 50 production runs). Train/Test split: 70/30, random_state=42.
 
 --------------------------------------------------
-6. TARGET VARIABLE (QUALITY RISK CLASSIFICATION)
-Variables:
-- scrap_risk
+BUSINESS CONTEXT:
 
-Taken from:
-Derived classification based on historical scrap performance and process conditions.
-
-Reason:
-Categorizes risk levels (e.g., Low / Medium / High) for decision-making purposes.
-
---------------------------------------------------
-VARIABLE-BY-VARIABLE SUMMARY:
-
-press_speed_spm
-Taken from:
-Machine control system
-Why it was included:
-Higher speeds can increase instability and defect probability.
-
-raw_material_hardness_hrb
-Taken from:
-Material inspection records
-Why it was included:
-Material properties affect formability and defect generation.
-
-operator_experience_yrs
-Taken from:
-HR / operator records
-Why it was included:
-Experience improves setup quality and process control.
-
-ambient_temp_c
-Taken from:
-Environmental monitoring
-Why it was included:
-Temperature affects material and machine behavior.
-
-critical_supplier_lot
-Taken from:
-Supplier traceability system
-Why it was included:
-Certain lots may introduce variability or defects.
-
-shift
-Taken from:
-Production schedule
-Why it was included:
-Different shifts operate under different conditions.
-
-recent_model_change
-Taken from:
-Engineering change logs
-Why it was included:
-Recent changes increase process instability.
-
-setup_checklist_complete
-Taken from:
-Setup validation records
-Why it was included:
-Incomplete setups are a key driver of defects.
-
-scrap_risk
-Taken from:
-Quality classification system
-Why it was included:
-Defines the outcome for predictive modeling.
-
---------------------------------------------------
-FEATURE ENGINEERING LOGIC:
-
-The dataset combines machine parameters, material quality, human factors, and process readiness to capture conditions that lead to scrap.
-
-Each variable represents a controllable or observable factor within the production system.
-
---------------------------------------------------
-BUSINESS LOGIC:
-
-Scrap is not random.
-
-It is driven by process conditions, material variability, operator capability, and setup discipline.
-
-Decision Trees allow translating this complexity into clear, actionable rules.
+Used by process engineers and shift supervisors in stamping press manufacturing. The Decision Tree output is a set of if-then-else rules that can be printed and posted at the press — converting the model directly into process documentation and standard work.
 
 --------------------------------------------------
 GOAL:
 
-Classify scrap risk to:
-- Support decision-making on the shop floor
-- Prevent defects before production
-- Improve standard work and setup discipline
-- Reduce variability and scrap
-
---------------------------------------------------
-NOTE:
-
-Data originates from an industrial production environment, integrating machine data, material inspection, operational records, and setup validation processes.
+Classify scrap risk before the press starts to support real-time decision-making, prevent defects before production, and improve setup discipline. Model achieved Test Accuracy 72.0%, F1 Macro 71.8%, High-Risk Recall 74%.

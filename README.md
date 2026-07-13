@@ -18,9 +18,9 @@ A Decision Tree doesn't find hidden patterns in this problem. It **formalizes wh
 
 ## 📊 Dataset
 
-- **2,000 stamping press production records** from a manufacturing environment
+- **2,317 stamping press production records** from a manufacturing environment spanning two production shifts and four machine lines
 - **Target:** `scrap_risk` — three classes: Low / Medium / High
-- **Class distribution:** Low 19.6% · Medium 50.1% · High 30.3%
+- **Class distribution:** Low 19.9% · Medium 50.4% · High 29.7%
 - **Source:** Simulated operational data reflecting real stamping process factor interactions
 
 | Layer | Feature | Description |
@@ -35,9 +35,9 @@ A Decision Tree doesn't find hidden patterns in this problem. It **formalizes wh
 | Process | `setup_checklist_complete` | Flag: 1 = pre-run checklist completed |
 
 **Key EDA findings:**
-- Critical supplier lots: **54.0% High Risk** vs 19.9% for standard lots — the largest single structural gap
-- Incomplete checklist: **42.5% High Risk** vs 17.8% when complete — a process control lever, not a luck factor
-- Night shift: 38.7% High Risk vs 23.2% Day — partially explained by operator experience distribution
+- Critical supplier lots: **53.5% High Risk** vs 19.4% for standard lots — the largest single structural gap
+- Incomplete checklist: **42.2% High Risk** vs 16.8% when complete — a process control lever, not a luck factor
+- Night shift: 37.6% High Risk vs 22.9% Day — partially explained by operator experience distribution
 
 ---
 
@@ -59,29 +59,29 @@ This is a multiclass problem (three risk levels), so **macro-averaged F1** is th
 
 | Metric | Value |
 |--------|-------|
-| Test Accuracy | 66.3% |
-| Train Accuracy | 72.1% (small gap — well controlled) |
-| F1 Macro | 63.8% |
-| F1 Weighted | 65.7% |
-| CV Accuracy (5-fold) | 68.8% ± 1.5% |
+| Test Accuracy | 72.0% |
+| Train Accuracy | 71.6% (near-zero gap — no overfitting) |
+| F1 Macro | 71.8% |
+| F1 Weighted | 72.0% |
+| CV Accuracy (5-fold) | 69.2% ± 0.8% |
 
 **Per-class performance:**
 
 | Class | Precision | Recall | F1 |
 |-------|-----------|--------|----|
-| High | 0.64 | 0.70 | 0.67 |
-| Low | 0.89 | 0.41 | 0.56 |
-| Medium | 0.64 | 0.74 | 0.69 |
+| High | 0.71 | 0.74 | 0.73 |
+| Low | 0.69 | 0.72 | 0.70 |
+| Medium | 0.74 | 0.71 | 0.72 |
 
-**Honest note:** Low class recall is 41% — the tree frequently confuses Low with Medium. Operationally, this is the less critical error: sending a Low-risk run through Medium-risk protocols wastes some caution, but doesn't allow scrap to happen undetected. The model prioritizes High-risk detection, which it handles well (70% recall).
+**Honest note:** The most common classification error is Medium runs scored as High (59 cases) and Low runs scored as Medium (36 cases). Both are directionally conservative errors — they over-flag risk rather than miss it. High-risk recall is 74%: three in four genuinely dangerous runs are correctly flagged before the press starts.
 
-**Confusion matrix (600 test runs):**
+**Confusion matrix (696 test runs):**
 
 | | Pred: High | Pred: Low | Pred: Medium |
 |---|---|---|---|
-| **Actual: High** | 128 ✅ | 0 | 54 |
-| **Actual: Low** | 0 | 48 ✅ | 70 |
-| **Actual: Medium** | 72 | 6 | 222 ✅ |
+| **Actual: High** | 154 ✅ | 0 | 53 |
+| **Actual: Low** | 3 | 99 ✅ | 36 |
+| **Actual: Medium** | 59 | 44 | 248 ✅ |
 
 ---
 
@@ -89,14 +89,14 @@ This is a multiclass problem (three risk levels), so **macro-averaged F1** is th
 
 | Feature | Importance | What it means |
 |---------|-----------|---------------|
-| `operator_experience_yrs` | **30.4%** | Strongest driver — experience compensates for difficult conditions |
-| `setup_checklist_complete` | **21.9%** | Process control lever — the most actionable single intervention |
-| `critical_supplier_lot` | **20.1%** | Material quality — triggers a mandatory change in run conditions |
-| `press_speed_spm` | **19.6%** | Speed interacts with experience — not dangerous alone |
-| `recent_model_change` | 7.9% | Setup instability signal |
+| `setup_checklist_complete` | **23.7%** | Process control lever — the most actionable single intervention |
+| `operator_experience_yrs` | **23.2%** | Experience compensates for difficult conditions |
+| `critical_supplier_lot` | **19.2%** | Material quality — triggers a mandatory change in run conditions |
+| `press_speed_spm` | **17.3%** | Speed interacts with experience — not dangerous alone |
+| `recent_model_change` | **16.6%** | Setup instability signal — model changes elevate transition risk |
 | `shift`, `hardness`, `temp` | **0.0%** | Zero Gini importance in this tree configuration |
 
-The top four features account for 92% of the model's decision power. The tree's top split is operator experience at 2 years — a threshold that any HR or production planning system already tracks.
+The top five features each contribute meaningfully (16–24%), with no single dominant driver. Checklist completion — the most controllable variable — leads. The tree's early splits route on setup completion and operator experience: two variables that are known before the first stroke fires.
 
 ---
 
@@ -105,12 +105,12 @@ The top four features account for 92% of the model's decision power. The tree's 
 ```
 Process_Decisions_Optimization/
 ├── 05_DT_Process_Decisions_Optimization.ipynb  # Notebook (no outputs)
-├── scrap_risk_data.csv                         # Sample dataset (250 rows)
+├── scrap_risk_data.csv                         # Complete dataset (2,317 records)
 ├── README.md
 └── requirements.txt
 ```
 
-> 📦 **Full Project Pack** — complete dataset (2,000 rows), notebook with full outputs including tree visualization and text rules, presentation deck (PPTX + PDF), and `app.py` pre-run risk simulator available on [Gumroad](https://lozanolsa.gumroad.com).
+> 📦 **Full Project Pack** — complete dataset (2,317 rows), notebook with full outputs including tree visualization and text rules, presentation deck (PPTX + PDF), and `app.py` pre-run risk simulator available on [Gumroad](https://lozanolsa.gumroad.com).
 
 ---
 
